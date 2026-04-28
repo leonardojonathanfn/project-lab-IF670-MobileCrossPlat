@@ -93,7 +93,7 @@ export default function Index() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.text}>Name - NIM</Text>
+      <Text style={styles.text}>Leonardo Jonathan fernandez Namlay - 00000058084</Text>
 
       <View style={styles.button}>
         <Button title="OPEN CAMERA" onPress={openCamera} />
