@@ -6,12 +6,23 @@ import {
   Alert,
   Button,
   Image,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native'
 
 import { supabase } from '../lib/supabase'
+
+import {
+  incrementFailed,
+  incrementSuccess,
+} from '../store/counter.slice'
+
+import {
+  useAppDispatch,
+  useAppSelector,
+} from '../store/hooks'
 
 // NOTIFICATION HANDLER
 Notifications.setNotificationHandler({
@@ -24,6 +35,11 @@ Notifications.setNotificationHandler({
 
 export default function Index() {
   const cameraRef = useRef<any>(null)
+
+  const dispatch = useAppDispatch()
+
+  const { successCount, failedCount } =
+    useAppSelector((state) => state.counter)
 
   const [permission, requestPermission] = useCameraPermissions()
 
@@ -76,9 +92,13 @@ export default function Index() {
       if (!locationPermission.granted) {
         Alert.alert('Location permission denied')
 
+        dispatch(incrementFailed())
+
         await sendNotification(
-          'Location Failed',
-          'Location permission denied'
+          'Upload Status',
+          `${successCount} successful, ${
+            failedCount + 1
+          } unsuccessful`
         )
 
         return
@@ -114,9 +134,13 @@ export default function Index() {
         })
 
       if (uploadError) {
+        dispatch(incrementFailed())
+
         await sendNotification(
-          'Upload Failed',
-          `Latitude: ${lat}\nLongitude: ${long}`
+          'Upload Status',
+          `${successCount} successful, ${
+            failedCount + 1
+          } unsuccessful\nLatitude: ${lat}\nLongitude: ${long}`
         )
 
         throw uploadError
@@ -141,18 +165,24 @@ export default function Index() {
         ])
 
       if (dbError) {
+        dispatch(incrementFailed())
+
         await sendNotification(
-          'Database Insert Failed',
-          `Latitude: ${lat}\nLongitude: ${long}`
+          'Upload Status',
+          `${successCount} successful, ${
+            failedCount + 1
+          } unsuccessful\nLatitude: ${lat}\nLongitude: ${long}`
         )
 
         throw dbError
       }
 
-      // SUCCESS NOTIFICATION
+      // SUCCESS
+      dispatch(incrementSuccess())
+
       await sendNotification(
-        'Data Successfully Saved',
-        `Latitude: ${lat}\nLongitude: ${long}`
+        'Upload Status',
+        `${successCount + 1} successful, ${failedCount} unsuccessful\nLatitude: ${lat}\nLongitude: ${long}`
       )
 
       Alert.alert('Success', 'Photo uploaded successfully')
@@ -163,32 +193,47 @@ export default function Index() {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>
-        Camera + Geolocation + Supabase
-      </Text>
+    <ScrollView
+      contentContainerStyle={styles.scrollContainer}
+    >
+      <View style={styles.container}>
+        <Text style={styles.title}>
+          Camera + Geolocation + Supabase
+        </Text>
 
-      <CameraView
-        ref={cameraRef}
-        style={styles.camera}
-        facing="back"
-      />
+        <Text>
+          Success: {successCount} | Failed: {failedCount}
+        </Text>
 
-      <Button title="Take Photo" onPress={takePhoto} />
+        <CameraView
+          ref={cameraRef}
+          style={styles.camera}
+          facing="back"
+        />
 
-      {photoUri && (
-        <>
-          <Image source={{ uri: photoUri }} style={styles.preview} />
+        <Button title="Take Photo" onPress={takePhoto} />
 
-          <Text>Latitude: {latitude}</Text>
-          <Text>Longitude: {longitude}</Text>
-        </>
-      )}
-    </View>
+        {photoUri && (
+          <>
+            <Image
+              source={{ uri: photoUri }}
+              style={styles.preview}
+            />
+
+            <Text>Latitude: {latitude}</Text>
+            <Text>Longitude: {longitude}</Text>
+          </>
+        )}
+      </View>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
+  scrollContainer: {
+    flexGrow: 1,
+  },
+
   container: {
     flex: 1,
     justifyContent: 'center',
@@ -200,6 +245,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: 'bold',
+    textAlign: 'center',
   },
 
   camera: {

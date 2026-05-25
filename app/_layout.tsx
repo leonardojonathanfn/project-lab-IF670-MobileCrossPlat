@@ -1,5 +1,12 @@
-import { Stack } from "expo-router";
+import { Stack } from 'expo-router'
+import { Provider } from 'react-redux'
 
-export default function RootLayout() {
-  return <Stack />;
+import { store } from '../store/store'
+
+export default function Layout() {
+  return (
+    <Provider store={store}>
+      <Stack />
+    </Provider>
+  )
 }
